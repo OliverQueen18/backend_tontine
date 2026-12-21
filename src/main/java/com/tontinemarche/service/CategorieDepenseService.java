@@ -47,7 +47,7 @@ public class CategorieDepenseService {
 
     @Transactional
     public Map<String, Object> create(String nom, SensOperation sens, boolean necessiteMouvementCaisse,
-                                      boolean necessiteClient, Long agenceId) {
+                                      boolean necessiteClient, boolean impactBenefice, Long agenceId) {
         String trimmed = nom.trim();
         if (trimmed.isBlank()) {
             throw ApiException.badRequest("Le nom de la catégorie est obligatoire");
@@ -58,6 +58,7 @@ public class CategorieDepenseService {
             if (existing.getStatut() == StatutEntity.INACTIF) {
                 existing.setStatut(StatutEntity.ACTIF);
                 existing.setSens(sens);
+                existing.setImpactBenefice(impactBenefice);
                 existing.setNecessiteMouvementCaisse(necessiteMouvementCaisse);
                 existing.setNecessiteClient(necessiteClient);
                 existing = categorieDepenseRepository.save(existing);
@@ -72,11 +73,19 @@ public class CategorieDepenseService {
         CategorieDepense cat = categorieDepenseRepository.save(CategorieDepense.builder()
                 .nom(trimmed)
                 .sens(sens)
+                .impactBenefice(impactBenefice)
                 .necessiteMouvementCaisse(necessiteMouvementCaisse)
                 .necessiteClient(necessiteClient)
                 .statut(StatutEntity.ACTIF)
                 .build());
         return toMap(cat, agenceId, desactivationIds(agenceId));
+    }
+
+    @Transactional
+    public void modifierImpact(Long id, boolean impactBenefice) {
+        CategorieDepense categorie = categorieDepenseRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Catégorie introuvable"));
+        categorie.setImpactBenefice(impactBenefice);
     }
 
     @Transactional
@@ -135,6 +144,7 @@ public class CategorieDepenseService {
         map.put("nom", c.getNom());
         map.put("sens", c.getSens().name());
         map.put("necessiteMouvementCaisse", c.isNecessiteMouvementCaisse());
+        map.put("impactBenefice", c.getImpactBenefice());
         map.put("necessiteClient", c.isNecessiteClient());
         if (agenceId != null) {
             boolean activeForAgence = c.getStatut() == StatutEntity.ACTIF

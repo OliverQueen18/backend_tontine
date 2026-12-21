@@ -8,5 +8,7 @@ import java.util.List;
 public interface MouvementCaisseRepository extends JpaRepository<MouvementCaisse, Long> {
     List<MouvementCaisse> findByCaisseIdOrderByDateHeureDesc(Long caisseId);
 
+    java.util.Optional<MouvementCaisse> findByCaisseAgenceIdAndReference(Long agenceId, String reference);
+
     void deleteByCaisseId(Long caisseId);
 }

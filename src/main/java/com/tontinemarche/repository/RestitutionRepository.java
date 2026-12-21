@@ -24,10 +24,10 @@ public interface RestitutionRepository extends JpaRepository<Restitution, Long> 
 
     Optional<Restitution> findFirstByClientIdAndValideeTrueOrderByDateHeureDesc(Long clientId);
 
-    @Query("SELECT COALESCE(SUM(r.commission), 0) FROM Restitution r WHERE r.dateHeure BETWEEN :debut AND :fin")
+    @Query("SELECT COALESCE(SUM(r.commission), 0) FROM Restitution r WHERE r.validee = true AND r.dateHeure BETWEEN :debut AND :fin")
     BigDecimal sumCommissionBetween(@Param("debut") LocalDateTime debut, @Param("fin") LocalDateTime fin);
 
-    @Query("SELECT COALESCE(SUM(r.commission), 0) FROM Restitution r WHERE r.agence.id = :agenceId AND r.dateHeure BETWEEN :debut AND :fin")
+    @Query("SELECT COALESCE(SUM(r.commission), 0) FROM Restitution r WHERE r.validee = true AND r.agence.id = :agenceId AND r.dateHeure BETWEEN :debut AND :fin")
     BigDecimal sumCommissionByAgenceBetween(@Param("agenceId") Long agenceId,
                                             @Param("debut") LocalDateTime debut,
                                             @Param("fin") LocalDateTime fin);

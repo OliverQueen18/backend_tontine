@@ -30,4 +30,7 @@ public class DepenseDto {
     private Long clientId;
     private String clientNom;
     private boolean validee;
+    private java.time.Instant annuleeLe;
+    private String motifAnnulation;
+    private Long annuleeParId;
 }

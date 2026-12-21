@@ -1,0 +1,9 @@
+# Contrôle du bénéfice après déploiement
+
+1. Avant la mise en production, sauvegarder la base PostgreSQL et vérifier la restauration sur une base isolée. Conserver les totaux par agence et par mois.
+2. Déployer le serveur puis l’interface. Le serveur utilise Hibernate en mode update. Au démarrage, il initialise uniquement les catégories dont le réglage est absent. Les catégories « Apport caisse » et « Remboursement » sont neutres par défaut. Les autres entrées sont des revenus et les sorties des charges. La commission admin reste séparée.
+3. Avec la connexion PostgreSQL de l’environnement cible déjà configurée, lancer `psql -X -v ON_ERROR_STOP=1 -f ops/benefice-post-deploiement.sql`. Vérifier le nom de la base, les catégories, les anomalies et les écarts mensuels. La simulation annule les modifications. Une reprise de zéro ligne est normale.
+4. Si des réglages sont encore nuls, contrôler les lignes retournées et exécuter une copie du script avec COMMIT à la place du dernier ROLLBACK après validation. Pour les catégories personnalisées, vérifier notamment les transferts, apports et remboursements. Le super administrateur peut les neutraliser dans Catégories d’opération. Le changement vaut pour toutes les agences et toutes les périodes. Conserver les valeurs précédentes pour pouvoir les rétablir.
+5. Relancer la simulation et rapprocher le résultat corrigé du tableau de bord sur les mêmes mois et agences. Les opérations sans catégorie reconnue suivent leur sens et un sens absent est traité comme une sortie. Examiner les anomalies avant toute correction individuelle.
+
+Le bénéfice est calculé à la demande. Aucune réécriture des collectes, restitutions ou caisses n’est nécessaire. Une annulation retire l’opération de sa période d’origine et inverse le mouvement OP correspondant dans la caisse ouverte du jour. Les caisses clôturées restent inchangées.

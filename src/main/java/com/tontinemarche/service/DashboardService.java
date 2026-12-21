@@ -74,8 +74,11 @@ public class DashboardService {
         BigDecimal collectesPeriode = collectesMois;
 
         BigDecimal commissions = sumCommissions(scope, debutMoisDt, finMoisDt);
-        BigDecimal depenses = sumDepenses(scope, periodeDebut, periodeFin);
-        BigDecimal benefice = vueAgent ? BigDecimal.ZERO : commissions.subtract(depenses != null ? depenses : BigDecimal.ZERO);
+        BigDecimal revenus = vueAgent ? BigDecimal.ZERO : depenseRepository.sumImpact(
+                scope.agenceId(), periodeDebut, periodeFin, SensOperation.ENTREE);
+        BigDecimal depenses = vueAgent ? BigDecimal.ZERO : depenseRepository.sumImpact(
+                scope.agenceId(), periodeDebut, periodeFin, SensOperation.SORTIE);
+        BigDecimal benefice = commissions.add(revenus).subtract(depenses);
 
         BigDecimal montantOperationsEntree = vueAgent ? BigDecimal.ZERO : sumOperations(scope, periodeDebut, periodeFin, SensOperation.ENTREE);
         BigDecimal montantOperationsSortie = vueAgent ? BigDecimal.ZERO : sumOperations(scope, periodeDebut, periodeFin, SensOperation.SORTIE);
@@ -110,7 +113,6 @@ public class DashboardService {
         List<Map<String, Object>> topAgents = vueAgent ? List.of() : buildTopAgents(scope, today);
         List<Map<String, Object>> evolution = buildEvolution(scope, periodeDebut, periodeFin);
 
-        BigDecimal montantDepensesPeriode = vueAgent ? BigDecimal.ZERO : (depenses != null ? depenses : BigDecimal.ZERO);
         BigDecimal montantCommissionsPeriode = vueAgent ? BigDecimal.ZERO : (commissions != null ? commissions : BigDecimal.ZERO);
 
         return DashboardDto.builder()
@@ -132,7 +134,8 @@ public class DashboardService {
                 .dernieresRestitutions(dernieresRestitutions)
                 .dernieresDepenses(dernieresDepenses)
                 .montantCommissionsPeriode(montantCommissionsPeriode)
-                .montantDepensesPeriode(montantDepensesPeriode)
+                .montantRevenusPeriode(revenus)
+                .montantDepensesPeriode(depenses)
                 .montantOperationsEntree(montantOperationsEntree)
                 .montantOperationsSortie(montantOperationsSortie)
                 .topAgents(topAgents)
@@ -215,16 +218,6 @@ public class DashboardService {
             return restitutionRepository.sumCommissionByAgenceBetween(scope.agenceId(), debut, fin);
         }
         return restitutionRepository.sumCommissionBetween(debut, fin);
-    }
-
-    private BigDecimal sumDepenses(DashboardScope scope, LocalDate debut, LocalDate fin) {
-        if (scope.agentId() != null) {
-            return BigDecimal.ZERO;
-        }
-        if (scope.agenceId() != null) {
-            return depenseRepository.sumByAgenceBetween(scope.agenceId(), debut, fin);
-        }
-        return depenseRepository.sumBetween(debut, fin);
     }
 
     private long countSignatures(DashboardScope scope) {

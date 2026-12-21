@@ -161,6 +161,9 @@ public final class EntityMapper {
                 .clientId(d.getClient() != null ? d.getClient().getId() : null)
                 .clientNom(d.getClient() != null ? d.getClient().getNomComplet() : null)
                 .validee(d.isValidee())
+                .annuleeLe(d.getAnnuleeLe())
+                .motifAnnulation(d.getMotifAnnulation())
+                .annuleeParId(d.getAnnuleeParId())
                 .build();
     }
 

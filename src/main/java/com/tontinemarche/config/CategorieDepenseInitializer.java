@@ -32,6 +32,12 @@ public class CategorieDepenseInitializer implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         if (categorieDepenseRepository.count() > 0) {
+            // Initialiser uniquement les catégories antérieures à ce réglage.
+            for (CategorieDepense cat : categorieDepenseRepository.findAll()) {
+                if (cat.getImpactBenefice() == null) {
+                    cat.setImpactBenefice(impactParDefaut(cat.getNom()));
+                }
+            }
             return;
         }
         for (String nom : DEFAULTS_SORTIE) {
@@ -43,6 +49,10 @@ public class CategorieDepenseInitializer implements CommandLineRunner {
         log.info("Catégories d'opération globales initialisées");
     }
 
+    private boolean impactParDefaut(String nom) {
+        return DEFAULTS_ENTREE.stream().noneMatch(nom::equalsIgnoreCase);
+    }
+
     private void saveIfAbsent(String nom, SensOperation sens, boolean necessiteClient) {
         if (categorieDepenseRepository.findByNomIgnoreCase(nom).isPresent()) {
             return;
@@ -50,6 +60,7 @@ public class CategorieDepenseInitializer implements CommandLineRunner {
         categorieDepenseRepository.save(CategorieDepense.builder()
                 .nom(nom)
                 .sens(sens)
+                .impactBenefice(impactParDefaut(nom))
                 .necessiteMouvementCaisse(true)
                 .necessiteClient(necessiteClient)
                 .statut(StatutEntity.ACTIF)

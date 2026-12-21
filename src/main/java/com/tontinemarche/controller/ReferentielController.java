@@ -250,8 +250,15 @@ public class ReferentielController {
                 parseSens(payload.get("sens")),
                 parseBoolean(payload.get("necessiteMouvementCaisse"), true),
                 parseBoolean(payload.get("necessiteClient"), false),
+                parseBoolean(payload.get("impactBenefice"), true),
                 scopedAgenceId
         );
+    }
+
+    @PatchMapping("/categories-depenses/{id}/impact-benefice")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public void modifierImpact(@PathVariable Long id, @RequestParam boolean actif) {
+        categorieDepenseService.modifierImpact(id, actif);
     }
 
     @PatchMapping("/categories-depenses/{id}/desactiver")

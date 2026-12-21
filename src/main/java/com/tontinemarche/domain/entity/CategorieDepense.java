@@ -29,6 +29,9 @@ public class CategorieDepense extends BaseEntity {
     @Builder.Default
     private boolean necessiteClient = false;
 
+    @Builder.Default
+    private Boolean impactBenefice = true;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default

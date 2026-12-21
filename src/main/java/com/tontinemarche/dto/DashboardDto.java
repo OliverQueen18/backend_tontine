@@ -29,6 +29,7 @@ public class DashboardDto {
     private List<RestitutionDto> dernieresRestitutions;
     private List<DepenseDto> dernieresDepenses;
     private BigDecimal montantCommissionsPeriode;
+    private BigDecimal montantRevenusPeriode;
     private BigDecimal montantDepensesPeriode;
     private BigDecimal montantOperationsEntree;
     private BigDecimal montantOperationsSortie;

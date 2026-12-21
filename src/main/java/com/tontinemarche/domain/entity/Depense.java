@@ -51,4 +51,8 @@ public class Depense extends BaseEntity {
     @Column(nullable = false)
     @Builder.Default
     private boolean validee = false;
+
+    private java.time.Instant annuleeLe;
+    private String motifAnnulation;
+    private Long annuleeParId;
 }
