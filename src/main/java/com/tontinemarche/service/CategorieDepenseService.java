@@ -53,6 +53,12 @@ public class CategorieDepenseService {
             throw ApiException.badRequest("Le nom de la catégorie est obligatoire");
         }
 
+        SensOperation impose = CategorieDepense.sensImpose(trimmed);
+        if (impose != null && (sens != impose || !necessiteMouvementCaisse || !impactBenefice)) {
+            throw ApiException.badRequest("Cette catégorie exige le sens " + impose
+                    + ", un mouvement de caisse et un impact sur le bénéfice");
+        }
+
         CategorieDepense existing = categorieDepenseRepository.findByNomIgnoreCase(trimmed).orElse(null);
         if (existing != null) {
             if (existing.getStatut() == StatutEntity.INACTIF) {
@@ -85,6 +91,9 @@ public class CategorieDepenseService {
     public void modifierImpact(Long id, boolean impactBenefice) {
         CategorieDepense categorie = categorieDepenseRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Catégorie introuvable"));
+        if (!impactBenefice && CategorieDepense.sensImpose(categorie.getNom()) != null) {
+            throw ApiException.badRequest("Les crédits, prêts et remboursements doivent affecter le bénéfice");
+        }
         categorie.setImpactBenefice(impactBenefice);
     }
 
@@ -145,6 +154,7 @@ public class CategorieDepenseService {
         map.put("sens", c.getSens().name());
         map.put("necessiteMouvementCaisse", c.isNecessiteMouvementCaisse());
         map.put("impactBenefice", c.getImpactBenefice());
+        map.put("impactObligatoire", CategorieDepense.sensImpose(c.getNom()) != null);
         map.put("necessiteClient", c.isNecessiteClient());
         if (agenceId != null) {
             boolean activeForAgence = c.getStatut() == StatutEntity.ACTIF

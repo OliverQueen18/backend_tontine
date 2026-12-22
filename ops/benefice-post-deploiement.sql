@@ -14,11 +14,28 @@ WHERE d.validee AND d.annulee_le IS NULL
       SELECT FROM categories_depenses c WHERE lower(c.nom) = lower(trim(d.categorie))))
 GROUP BY d.categorie, d.sens;
 
--- Reprise de secours uniquement si l'initialisation n'a pas renseigné ces lignes.
+-- Contrôler les catégories obligatoires et les éventuelles incohérences historiques.
+-- Le serveur applique ces réglages au démarrage.
+WITH regles(nom, sens) AS (VALUES
+    ('crédit / prêt', 'SORTIE'), ('crédit', 'SORTIE'), ('prêt', 'SORTIE'), ('remboursement', 'ENTREE')
+)
+UPDATE categories_depenses c
+SET impact_benefice = true, necessite_mouvement_caisse = true, sens = r.sens, updated_at = now()
+FROM regles r
+WHERE lower(trim(c.nom)) = r.nom
+  AND (c.impact_benefice IS NOT TRUE OR c.necessite_mouvement_caisse IS NOT TRUE
+       OR c.sens IS DISTINCT FROM r.sens)
+RETURNING c.id, c.nom, c.sens, c.impact_benefice;
+
 UPDATE categories_depenses
-SET impact_benefice = lower(nom) NOT IN ('apport caisse', 'remboursement'), updated_at = now()
+SET impact_benefice = lower(trim(nom)) <> 'apport caisse', updated_at = now()
 WHERE impact_benefice IS NULL
 RETURNING id, nom, impact_benefice;
+
+SELECT d.agence_id, d.id, d.categorie, d.sens, c.sens AS sens_attendu
+FROM depenses d JOIN categories_depenses c ON lower(trim(d.categorie)) = lower(c.nom)
+WHERE lower(c.nom) IN ('crédit / prêt', 'crédit', 'prêt', 'remboursement')
+  AND d.sens IS DISTINCT FROM c.sens AND d.annulee_le IS NULL;
 
 -- Comparaison à données identiques, sans toucher aux écritures ni aux caisses.
 WITH lignes AS (

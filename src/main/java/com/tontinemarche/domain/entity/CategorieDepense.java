@@ -16,6 +16,14 @@ import lombok.*;
 @Builder
 public class CategorieDepense extends BaseEntity {
 
+    public static SensOperation sensImpose(String nom) {
+        return switch (nom.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "crédit / prêt", "crédit", "prêt" -> SensOperation.SORTIE;
+            case "remboursement" -> SensOperation.ENTREE;
+            default -> null;
+        };
+    }
+
     @Column(nullable = false, unique = true)
     private String nom;
 

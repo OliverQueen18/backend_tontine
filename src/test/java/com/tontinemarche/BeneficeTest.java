@@ -89,6 +89,45 @@ class BeneficeTest {
     }
 
     @Test
+    void creditsEtRemboursementsComptentDansLeResultatHistorique() {
+        LocalDate jour = LocalDate.of(2026, 1, 10);
+        Agence a = em.persist(Agence.builder().code("BAM2").nom("Univers des Tontines").build());
+        Client client = em.persist(Client.builder().code("C").nomComplet("Client").agence(a).dateAdhesion(jour).build());
+        em.persist(Restitution.builder().numeroRecu("R").client(client).agence(a).validee(true)
+                .commission(BigDecimal.valueOf(102250)).totalCollecte(BigDecimal.valueOf(1102250))
+                .montantNet(BigDecimal.valueOf(1000000)).dateHeure(jour.atStartOfDay()).build());
+        for (String nom : new String[]{"Crédit / Prêt", "Remboursement"}) {
+            em.persist(CategorieDepense.builder().nom(nom).impactBenefice(false)
+                    .necessiteMouvementCaisse(false).build());
+        }
+        var init = new CategorieDepenseInitializer(categories);
+        init.run();
+        init.run();
+        for (var cat : categories.findAll()) {
+            assertThat(cat.getImpactBenefice()).isTrue();
+            assertThat(cat.isNecessiteMouvementCaisse()).isTrue();
+            assertThat(cat.getSens()).isEqualTo(cat.getNom().equals("Remboursement") ? ENTREE : SORTIE);
+        }
+        for (int montant : new int[]{-100000, -100000, -100000, 75000, -15383}) {
+            String nom = montant > 0 ? "Remboursement" : montant == -15383 ? "Commission Admin" : "Crédit / Prêt";
+            em.persist(Depense.builder().agence(a).categorie(nom).sens(montant > 0 ? ENTREE : SORTIE)
+                    .montant(BigDecimal.valueOf(Math.abs(montant))).dateDepense(jour).validee(true).build());
+        }
+        Utilisateur user = new Utilisateur();
+        user.setRole(RoleType.SUPER_ADMIN);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(new UserPrincipal(user), null));
+        try {
+            var resultat = dashboard.getDashboard(a.getId(), null, jour, jour);
+            assertThat(resultat.getMontantRevenusPeriode()).isEqualByComparingTo("75000");
+            assertThat(resultat.getMontantDepensesPeriode()).isEqualByComparingTo("315383");
+            assertThat(resultat.getBeneficeGlobal()).isEqualByComparingTo("-138133");
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
     void filtreValidationPeriodeAgenceEtImpactSansModifierLesFlux() {
         LocalDate jour = LocalDate.of(2026, 1, 10);
         Agence a = em.persist(Agence.builder().code("A").nom("A").build());

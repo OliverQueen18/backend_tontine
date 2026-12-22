@@ -20,7 +20,7 @@ import java.util.List;
 public class CategorieDepenseInitializer implements CommandLineRunner {
 
     private static final List<String> DEFAULTS_SORTIE = List.of(
-            "Essence", "Téléphone", "Papeterie", "Salaire", "Divers"
+            "Essence", "Téléphone", "Papeterie", "Salaire", "Divers", "Crédit / Prêt"
     );
     private static final List<String> DEFAULTS_ENTREE = List.of(
             "Apport caisse", "Remboursement"
@@ -32,9 +32,13 @@ public class CategorieDepenseInitializer implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         if (categorieDepenseRepository.count() > 0) {
-            // Initialiser uniquement les catégories antérieures à ce réglage.
             for (CategorieDepense cat : categorieDepenseRepository.findAll()) {
-                if (cat.getImpactBenefice() == null) {
+                SensOperation sens = CategorieDepense.sensImpose(cat.getNom());
+                if (sens != null) {
+                    cat.setSens(sens);
+                    cat.setNecessiteMouvementCaisse(true);
+                    cat.setImpactBenefice(true);
+                } else if (cat.getImpactBenefice() == null) {
                     cat.setImpactBenefice(impactParDefaut(cat.getNom()));
                 }
             }
@@ -50,7 +54,7 @@ public class CategorieDepenseInitializer implements CommandLineRunner {
     }
 
     private boolean impactParDefaut(String nom) {
-        return DEFAULTS_ENTREE.stream().noneMatch(nom::equalsIgnoreCase);
+        return !"Apport caisse".equalsIgnoreCase(nom.trim());
     }
 
     private void saveIfAbsent(String nom, SensOperation sens, boolean necessiteClient) {
