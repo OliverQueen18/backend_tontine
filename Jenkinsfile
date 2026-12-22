@@ -23,6 +23,12 @@ pipeline {
         )
 
         booleanParam(
+            name: 'DEPLOY_VPS',
+            defaultValue: false,
+            description: 'Déployer ce build sur le VPS de production après publication Docker'
+        )
+
+        booleanParam(
             name: 'PUSH_DOCKER',
             defaultValue: true,
             description: 'Pousser l\'image Docker sur le registry'
@@ -41,6 +47,22 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
+            }
+        }
+
+        stage('Vérifier les paramètres') {
+            steps {
+                script {
+                    if (!(params.MAVEN_HEAP_MB ==~ /[0-9]+/)) {
+                        error('Mémoire invalide')
+                    }
+                    if (params.DEPLOY_VPS) {
+                        if (!params.PUSH_DOCKER || params.ENV != 'prod') {
+                            error('Déploiement réservé à ENV=prod avec PUSH_DOCKER activé')
+                        }
+                        sh 'test "$(git rev-parse HEAD)" = "$(git rev-parse refs/remotes/origin/main)"'
+                    }
+                }
             }
         }
 
@@ -79,6 +101,20 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy to VPS') {
+            when { expression { params.DEPLOY_VPS } }
+            steps {
+                withCredentials([
+                    sshUserPrivateKey(credentialsId: 'ssh-server-credentials',
+                        keyFileVariable: 'VPS_KEY', usernameVariable: 'VPS_USER'),
+                    string(credentialsId: 'tontine-db-password', variable: 'TONTINE_DB_PASS'),
+                    string(credentialsId: 'tontine-jwt-secret', variable: 'TONTINE_JWT_SECRET')
+                ]) {
+                    sh 'bash ci/send-deploy.sh'
+                }
+            }
+        }
     }
 
     post {
@@ -86,7 +122,7 @@ pipeline {
             echo "Pipeline TONTINE backend reussi (${DOCKER_IMAGE}:${DOCKER_TAG})"
         }
         failure {
-            echo 'Echec — si OOM/plantage serveur, relancer avec MAVEN_HEAP_MB=768'
+            echo 'Échec du pipeline. Vérifier les journaux de la dernière étape.'
         }
         always {
             sh '''
